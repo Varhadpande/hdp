@@ -11,7 +11,13 @@
 				"defaultValue": "bronze"
 			},
 			"folders": {
-				"type": "string"
+				"type": "array",
+				"defaultValue": [
+					"claims",
+					"ehr_csv",
+					"ehr_fhir",
+					"reference"
+				]
 			}
 		},
 		"annotations": []
