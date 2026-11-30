@@ -1,6 +1,19 @@
 {
 	"name": "pl_landing_to_bronze",
 	"properties": {
+		"parameters": {
+			"sourceContainer": {
+				"type": "string",
+				"defaultValue": "landing"
+			},
+			"targetContainer": {
+				"type": "string",
+				"defaultValue": "bronze"
+			},
+			"folders": {
+				"type": "string"
+			}
+		},
 		"annotations": []
 	}
 }
