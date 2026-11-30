@@ -3,20 +3,20 @@
 	"properties": {
 		"activities": [
 			{
-				"name": "ForEachFolder",
+				"name": "ForEachTable",
 				"type": "ForEach",
 				"dependsOn": [],
 				"userProperties": [],
 				"typeProperties": {
 					"items": {
-						"value": "@pipeline().parameters.folders",
+						"value": "@pipeline().parameters.tables",
 						"type": "Expression"
 					},
 					"isSequential": false,
 					"batchCount": 4,
 					"activities": [
 						{
-							"name": "CopyFolder",
+							"name": "CsvToParquet",
 							"type": "Copy",
 							"dependsOn": [],
 							"policy": {
@@ -27,36 +27,57 @@
 							"userProperties": [],
 							"typeProperties": {
 								"source": {
-									"type": "BinarySource",
+									"type": "DelimitedTextSource",
+									"additionalColumns": [
+										{
+											"name": "bronze_ingestion_timestamp",
+											"value": {
+												"value": "@utcnow()",
+												"type": "Expression"
+											}
+										},
+										{
+											"name": "bronze_source_file",
+											"value": "$$FILEPATH"
+										},
+										{
+											"name": "bronze_batch_id",
+											"value": {
+												"value": "@pipeline().RunId",
+												"type": "Expression"
+											}
+										}
+									],
 									"storeSettings": {
 										"type": "AzureBlobFSReadSettings",
-										"recursive": true,
-										"wildcardFileName": "*"
+										"recursive": false
 									},
 									"formatSettings": {
-										"type": "BinaryReadSettings"
+										"type": "DelimitedTextReadSettings"
 									}
 								},
 								"sink": {
-									"type": "BinarySink",
+									"type": "ParquetSink",
 									"storeSettings": {
-										"type": "AzureBlobFSWriteSettings",
-										"copyBehavior": "PreserveHierarchy"
+										"type": "AzureBlobFSWriteSettings"
+									},
+									"formatSettings": {
+										"type": "ParquetWriteSettings"
 									}
 								},
 								"enableStaging": false
 							},
 							"inputs": [
 								{
-									"referenceName": "ds_adls_binary",
+									"referenceName": "ds_landing_csv",
 									"type": "DatasetReference",
 									"parameters": {
-										"container": {
-											"value": "@pipeline().parameters.sourceContainer",
+										"folder": {
+											"value": "@item().folder",
 											"type": "Expression"
 										},
-										"folder": {
-											"value": "@item()",
+										"file": {
+											"value": "@concat(item().name, '.csv')",
 											"type": "Expression"
 										}
 									}
@@ -64,15 +85,15 @@
 							],
 							"outputs": [
 								{
-									"referenceName": "ds_adls_binary",
+									"referenceName": "ds_bronze_parquet",
 									"type": "DatasetReference",
 									"parameters": {
-										"container": {
-											"value": "@pipeline().parameters.targetContainer",
+										"folder": {
+											"value": "@item().folder",
 											"type": "Expression"
 										},
-										"folder": {
-											"value": "@item()",
+										"file": {
+											"value": "@concat(item().name, '.parquet')",
 											"type": "Expression"
 										}
 									}
@@ -81,24 +102,104 @@
 						}
 					]
 				}
+			},
+			{
+				"name": "CopyFhirRaw",
+				"type": "Copy",
+				"dependsOn": [],
+				"policy": {
+					"timeout": "0.02:00:00",
+					"retry": 2,
+					"retryIntervalInSeconds": 30
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "BinarySource",
+						"storeSettings": {
+							"type": "AzureBlobFSReadSettings",
+							"recursive": true,
+							"wildcardFileName": "*.json"
+						},
+						"formatSettings": {
+							"type": "BinaryReadSettings"
+						}
+					},
+					"sink": {
+						"type": "BinarySink",
+						"storeSettings": {
+							"type": "AzureBlobFSWriteSettings",
+							"copyBehavior": "PreserveHierarchy"
+						}
+					},
+					"enableStaging": false
+				},
+				"inputs": [
+					{
+						"referenceName": "ds_adls_binary",
+						"type": "DatasetReference",
+						"parameters": {
+							"container": "landing",
+							"folder": "ehr_fhir"
+						}
+					}
+				],
+				"outputs": [
+					{
+						"referenceName": "ds_adls_binary",
+						"type": "DatasetReference",
+						"parameters": {
+							"container": "bronze",
+							"folder": "ehr_fhir"
+						}
+					}
+				]
 			}
 		],
 		"parameters": {
-			"sourceContainer": {
-				"type": "string",
-				"defaultValue": "landing"
-			},
-			"targetContainer": {
-				"type": "string",
-				"defaultValue": "bronze"
-			},
-			"folders": {
+			"tables": {
 				"type": "array",
 				"defaultValue": [
-					"claims",
-					"ehr_csv",
-					"ehr_fhir",
-					"reference"
+					{
+						"folder": "claims",
+						"name": "claims"
+					},
+					{
+						"folder": "ehr_csv",
+						"name": "conditions"
+					},
+					{
+						"folder": "ehr_csv",
+						"name": "encounters"
+					},
+					{
+						"folder": "ehr_csv",
+						"name": "medications"
+					},
+					{
+						"folder": "ehr_csv",
+						"name": "observations"
+					},
+					{
+						"folder": "ehr_csv",
+						"name": "patients"
+					},
+					{
+						"folder": "ehr_csv",
+						"name": "procedures"
+					},
+					{
+						"folder": "reference",
+						"name": "organizations"
+					},
+					{
+						"folder": "reference",
+						"name": "payers"
+					},
+					{
+						"folder": "reference",
+						"name": "providers"
+					}
 				]
 			}
 		},
