@@ -1,28 +1,53 @@
 {
 	"name": "pl_landing_to_bronze",
 	"properties": {
+		"description": "Landing to Bronze. 10 CSVs to Parquet with metadata columns, FHIR copied raw, all under a YYYY-MM-DD folder.",
 		"activities": [
 			{
-				"name": "ForEachTable",
-				"type": "ForEach",
+				"name": "SetRunDate",
+				"type": "SetVariable",
 				"dependsOn": [],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "runDate",
+					"value": {
+						"value": "@if(empty(pipeline().parameters.ingestDate), formatDateTime(utcnow(),'yyyy-MM-dd'), pipeline().parameters.ingestDate)",
+						"type": "Expression"
+					}
+				}
+			},
+			{
+				"name": "ForEachCsvToParquet",
+				"type": "ForEach",
+				"dependsOn": [
+					{
+						"activity": "SetRunDate",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
 				"userProperties": [],
 				"typeProperties": {
 					"items": {
-						"value": "@pipeline().parameters.tables",
+						"value": "@pipeline().parameters.files",
 						"type": "Expression"
 					},
 					"isSequential": false,
 					"batchCount": 4,
 					"activities": [
 						{
-							"name": "CsvToParquet",
+							"name": "CopyCsvToParquet",
 							"type": "Copy",
 							"dependsOn": [],
 							"policy": {
-								"timeout": "0.01:00:00",
+								"timeout": "0.00:30:00",
 								"retry": 2,
-								"retryIntervalInSeconds": 30
+								"retryIntervalInSeconds": 60
 							},
 							"userProperties": [],
 							"typeProperties": {
@@ -65,27 +90,20 @@
 										"type": "ParquetWriteSettings"
 									}
 								},
-								"enableStaging": false,
-								"translator": {
-									"type": "TabularTranslator",
-									"typeConversion": true,
-									"typeConversionSettings": {
-										"allowDataTruncation": true,
-										"treatBooleanAsNumber": false
-									}
-								}
+								"enableStaging": false
 							},
 							"inputs": [
 								{
 									"referenceName": "ds_landing_csv",
 									"type": "DatasetReference",
 									"parameters": {
+										"container": "landing",
 										"folder": {
 											"value": "@item().folder",
 											"type": "Expression"
 										},
 										"file": {
-											"value": "@concat(item().name, '.csv')",
+											"value": "@concat(item().file, '.csv')",
 											"type": "Expression"
 										}
 									}
@@ -98,11 +116,11 @@
 									"parameters": {
 										"container": "bronze",
 										"folder": {
-											"value": "@concat('item()/ingest_date=', if(empty(pipeline().parameters.ingestDate), formatDateTime(pipeline().TriggerTime,'yyyy-MM-dd'), pipeline().parameters.ingestDate))",
+											"value": "@concat(item().folder, '/', variables('runDate'))",
 											"type": "Expression"
 										},
 										"file": {
-											"value": "concat(item().name, '.parquet')",
+											"value": "@concat(item().file, '.parquet')",
 											"type": "Expression"
 										}
 									}
@@ -115,11 +133,18 @@
 			{
 				"name": "CopyFhirRaw",
 				"type": "Copy",
-				"dependsOn": [],
+				"dependsOn": [
+					{
+						"activity": "SetRunDate",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
 				"policy": {
-					"timeout": "0.02:00:00",
+					"timeout": "0.00:30:00",
 					"retry": 2,
-					"retryIntervalInSeconds": 30
+					"retryIntervalInSeconds": 60
 				},
 				"userProperties": [],
 				"typeProperties": {
@@ -127,11 +152,7 @@
 						"type": "BinarySource",
 						"storeSettings": {
 							"type": "AzureBlobFSReadSettings",
-							"recursive": true,
-							"wildcardFileName": "*.json"
-						},
-						"formatSettings": {
-							"type": "BinaryReadSettings"
+							"recursive": true
 						}
 					},
 					"sink": {
@@ -159,60 +180,68 @@
 						"type": "DatasetReference",
 						"parameters": {
 							"container": "bronze",
-							"folder": "ehr_fhir"
+							"folder": {
+								"value": "@concat('ehr_fhir/', variables('runDate'))",
+								"type": "Expression"
+							}
 						}
 					}
 				]
 			}
 		],
 		"parameters": {
-			"tables": {
+			"ingestDate": {
+				"type": "string"
+			},
+			"files": {
 				"type": "array",
 				"defaultValue": [
 					{
+						"folder": "ehr_csv",
+						"file": "patients"
+					},
+					{
+						"folder": "ehr_csv",
+						"file": "encounters"
+					},
+					{
+						"folder": "ehr_csv",
+						"file": "conditions"
+					},
+					{
+						"folder": "ehr_csv",
+						"file": "medications"
+					},
+					{
+						"folder": "ehr_csv",
+						"file": "procedures"
+					},
+					{
+						"folder": "ehr_csv",
+						"file": "observations"
+					},
+					{
 						"folder": "claims",
-						"name": "claims"
-					},
-					{
-						"folder": "ehr_csv",
-						"name": "conditions"
-					},
-					{
-						"folder": "ehr_csv",
-						"name": "encounters"
-					},
-					{
-						"folder": "ehr_csv",
-						"name": "medications"
-					},
-					{
-						"folder": "ehr_csv",
-						"name": "observations"
-					},
-					{
-						"folder": "ehr_csv",
-						"name": "patients"
-					},
-					{
-						"folder": "ehr_csv",
-						"name": "procedures"
+						"file": "claims"
 					},
 					{
 						"folder": "reference",
-						"name": "organizations"
+						"file": "organizations"
 					},
 					{
 						"folder": "reference",
-						"name": "payers"
+						"file": "payers"
 					},
 					{
 						"folder": "reference",
-						"name": "providers"
+						"file": "providers"
 					}
 				]
-			},
-			"ingestDate": {
-				"type": "string"
+			}
+		},
+		"variables": {
+			"runDate": {
+				"type": "String"
 			}
 		},
 		"annotations": []
