@@ -201,6 +201,9 @@
 						"name": "providers"
 					}
 				]
+			},
+			"ingestDate": {
+				"type": "string"
 			}
 		},
 		"annotations": []
