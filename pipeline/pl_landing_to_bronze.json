@@ -96,6 +96,7 @@
 									"referenceName": "ds_bronze_parquet",
 									"type": "DatasetReference",
 									"parameters": {
+										"container": "bronze",
 										"folder": {
 											"value": "@concat('item()/ingest_date=', if(empty(pipeline().parameters.ingestDate), formatDateTime(pipeline().TriggerTime,'yyyy-MM-dd'), pipeline().parameters.ingestDate))",
 											"type": "Expression"
@@ -103,8 +104,7 @@
 										"file": {
 											"value": "concat(item().name, '.parquet')",
 											"type": "Expression"
-										},
-										"container": "bronze"
+										}
 									}
 								}
 							]

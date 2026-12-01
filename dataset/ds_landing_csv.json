@@ -1,11 +1,10 @@
 {
 	"name": "ds_landing_csv",
 	"properties": {
-		"linkedServiceName": {
-			"referenceName": "ls_adls_hdp",
-			"type": "LinkedServiceReference"
-		},
 		"parameters": {
+			"container": {
+				"type": "string"
+			},
 			"folder": {
 				"type": "string"
 			},
@@ -26,7 +25,10 @@
 					"value": "@dataset().folder",
 					"type": "Expression"
 				},
-				"fileSystem": "landing"
+				"fileSystem": {
+					"value": "@dataset().container",
+					"type": "Expression"
+				}
 			},
 			"columnDelimiter": ",",
 			"escapeChar": "\\",

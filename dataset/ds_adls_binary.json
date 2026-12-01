@@ -1,10 +1,6 @@
 {
 	"name": "ds_adls_binary",
 	"properties": {
-		"linkedServiceName": {
-			"referenceName": "ls_adls_hdp",
-			"type": "LinkedServiceReference"
-		},
 		"parameters": {
 			"container": {
 				"type": "string"
