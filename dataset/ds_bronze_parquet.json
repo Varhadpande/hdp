@@ -1,6 +1,10 @@
 {
 	"name": "ds_bronze_parquet",
 	"properties": {
+		"linkedServiceName": {
+			"referenceName": "ls_adls_hdp",
+			"type": "LinkedServiceReference"
+		},
 		"parameters": {
 			"container": {
 				"type": "string"
